@@ -1,5 +1,5 @@
 const COUNT = 96;
-const PAPER = "#f6f0e4";
+const PAPER = "#101612";
 const FRAME_WIDTH = 900;
 const FRAME_HEIGHT = 1200;
 
