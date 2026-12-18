@@ -167,6 +167,10 @@ h3 {
   letter-spacing: -0.02em;
 }
 
+h3 a {
+  color: inherit;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
