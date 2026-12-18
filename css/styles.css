@@ -91,21 +91,6 @@ body {
   padding: 0.5rem 1.25rem 4.5rem;
 }
 
-.availability {
-  display: inline-block;
-  margin: 0 0 1.1rem;
-  padding: 0.35rem 0.55rem;
-  border: 2px solid var(--stamp);
-  color: var(--stamp);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  line-height: 1;
-  text-transform: uppercase;
-  transform: rotate(-6deg);
-  transform-origin: left center;
-}
-
 h1,
 h2,
 h3,
