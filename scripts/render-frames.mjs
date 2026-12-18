@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -10,165 +10,111 @@ const assetsDir = path.join(root, "assets");
 const COUNT = 96;
 const W = 900;
 const H = 1200;
+const SPINE = 300;
 
-const PAPER = "#f6f0e4";
-const INK = "#1c1915";
-const RULE = "#c9baa2";
-const STAMP = "#145c38";
+const NIGHT = "#101612";
+const GOLD = "#f2c14e";
+const MINT = "#8ee0b8";
+const INK = "#e8f2ec";
+const MUTED = "#8aa094";
 
-const GLYPHS = {
-  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-  C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
-  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
-  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-  I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
-  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
-  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
-  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-  Q: ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
-  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
-  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
-};
-
-const LABELS = [
-  "API",
-  "EVENTO",
-  "LIQUIDACION",
-  "API",
-  "EVENTO",
-  "LIQUIDACION",
-  "API",
-  "EVENTO",
+const nodes = [
+  { y: 250, name: "POST", detail: "/pagos" },
+  { y: 400, name: "API", detail: "gateway" },
+  { y: 550, name: "Java", detail: "Spring Boot" },
+  { y: 700, name: "Kafka", detail: "eventos" },
+  { y: 850, name: "Go", detail: "servicios" },
+  { y: 1000, name: "PostgreSQL", detail: "datos" },
 ];
-
-const ROW_RULES = [1, 3, 4, 6, 8, 9, 11, 12];
-const RULE_COUNT = 13;
-const RULE_TOP = 196;
-const RULE_STEP = 70;
 
 function clamp01(value) {
   return Math.max(0, Math.min(1, value));
 }
 
-function easeOut(value) {
-  return 1 - (1 - value) ** 3;
+function ease(value) {
+  return value < 0.5 ? 2 * value * value : 1 - ((-2 * value + 2) ** 2) / 2;
 }
 
 function span(frame, start, end) {
-  return easeOut(clamp01((frame - start) / (end - start)));
+  return ease(clamp01((frame - start) / (end - start)));
 }
 
-function mulberry32(seed) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+function pointAlong(t) {
+  const last = nodes.length - 1;
+  const scaled = clamp01(t) * last;
+  const index = Math.min(last - 1, Math.floor(scaled));
+  const local = scaled - index;
+  const from = nodes[index];
+  const to = nodes[index + 1];
+  return {
+    y: from.y + (to.y - from.y) * local,
+    reached: scaled >= last ? last : index,
   };
 }
 
-const specks = (() => {
-  const random = mulberry32(2026);
-  return Array.from({ length: 160 }, () => ({
-    x: (80 + random() * 740).toFixed(1),
-    y: (70 + random() * 1060).toFixed(1),
-    r: (0.4 + random() * 1.1).toFixed(2),
-    o: (0.05 + random() * 0.07).toFixed(3),
-  }));
-})();
-
-function bitmapText(text, x, y, scale, opacity) {
-  let cursor = x;
-  let marks = "";
-  for (const char of text) {
-    const glyph = GLYPHS[char];
-    if (!glyph) {
-      cursor += 6 * scale;
-      continue;
-    }
-    for (let row = 0; row < glyph.length; row += 1) {
-      for (let col = 0; col < glyph[row].length; col += 1) {
-        if (glyph[row][col] !== "1") continue;
-        marks += `<rect x="${(cursor + col * scale).toFixed(2)}" y="${(y + row * scale).toFixed(2)}" width="${scale}" height="${scale}" fill="${INK}" opacity="${opacity.toFixed(3)}"/>`;
-      }
-    }
-    cursor += 6 * scale;
-  }
-  return marks;
-}
-
 function frameSvg(frame) {
-  const parts = [`<rect width="${W}" height="${H}" fill="${PAPER}"/>`];
+  const outbound = span(frame, 4, 52);
+  const inbound = span(frame, 54, 90);
+  const goingBack = frame >= 54;
+  const travel = goingBack ? 1 - inbound : outbound;
+  const here = pointAlong(travel);
+  const litUntil = goingBack ? nodes.length - 1 : here.reached;
+  const packetColor = goingBack ? MINT : GOLD;
+  const parts = [
+    `<rect width="${W}" height="${H}" fill="${NIGHT}"/>`,
+    `<defs>`,
+    `<radialGradient id="glow">`,
+    `<stop offset="0%" stop-color="${packetColor}" stop-opacity="0.9"/>`,
+    `<stop offset="40%" stop-color="${packetColor}" stop-opacity="0.22"/>`,
+    `<stop offset="100%" stop-color="${packetColor}" stop-opacity="0"/>`,
+    `</radialGradient>`,
+    `</defs>`,
+  ];
 
-  for (const speck of specks) {
-    parts.push(
-      `<circle cx="${speck.x}" cy="${speck.y}" r="${speck.r}" fill="${INK}" opacity="${speck.o}"/>`,
-    );
+  for (let row = 0; row < 18; row += 1) {
+    const y = 120 + row * 58;
+    parts.push(`<line x1="120" y1="${y}" x2="780" y2="${y}" stroke="#1c2822" stroke-width="1"/>`);
   }
 
-  const margin = span(frame, 0, 16);
+  const lineEnd = goingBack ? nodes[0].y + (1 - inbound) * (nodes.at(-1).y - nodes[0].y) : here.y;
   parts.push(
-    `<line x1="168" y1="96" x2="168" y2="${(96 + margin * 1008).toFixed(1)}" stroke="${STAMP}" stroke-width="2"/>`,
+    `<line x1="${SPINE}" y1="${nodes[0].y}" x2="${SPINE}" y2="${nodes.at(-1).y}" stroke="#243028" stroke-width="2"/>`,
+    `<line x1="${SPINE}" y1="${nodes[0].y}" x2="${SPINE}" y2="${lineEnd.toFixed(1)}" stroke="${packetColor}" stroke-width="2" opacity="0.9"/>`,
   );
 
-  const header = span(frame, 0, 14);
-  const headerX = 210 + (1 - header) * 80;
-  parts.push(
-    `<line x1="${headerX.toFixed(1)}" y1="128" x2="760" y2="128" stroke="${INK}" stroke-width="3" stroke-linecap="square"/>`,
-    `<line x1="${headerX.toFixed(1)}" y1="138" x2="760" y2="138" stroke="${INK}" stroke-width="1"/>`,
-  );
-
-  for (let rule = 0; rule < RULE_COUNT; rule += 1) {
-    const grow = span(frame, rule * 1.7, rule * 1.7 + 10);
-    if (grow <= 0) continue;
-    const y = RULE_TOP + rule * RULE_STEP;
-    const x2 = 210 + grow * 550;
+  nodes.forEach((node, index) => {
+    const on = index <= litUntil ? 1 : 0.28;
+    const ring = on > 0.5 ? MINT : "#3d4f46";
     parts.push(
-      `<line x1="210" y1="${y}" x2="${x2.toFixed(1)}" y2="${y}" stroke="${RULE}" stroke-width="1.5"/>`,
+      `<circle cx="${SPINE}" cy="${node.y}" r="11" fill="${on > 0.5 ? "#17352c" : NIGHT}" stroke="${ring}" stroke-width="2" opacity="${on.toFixed(2)}"/>`,
+      `<text x="340" y="${node.y - 4}" fill="${INK}" opacity="${on.toFixed(2)}" font-family="Menlo, ui-monospace, monospace" font-size="26">${node.name}</text>`,
+      `<text x="340" y="${node.y + 22}" fill="${MUTED}" opacity="${on.toFixed(2)}" font-family="Menlo, ui-monospace, monospace" font-size="16">${node.detail}</text>`,
     );
-  }
-
-  LABELS.forEach((label, index) => {
-    const start = 30 + index * 6;
-    const progress = span(frame, start, start + 12);
-    if (progress <= 0) return;
-    const y = RULE_TOP + ROW_RULES[index] * RULE_STEP;
-    const textY = y - 28;
-    parts.push(bitmapText(label, 214, textY, 3, Math.min(1, progress * 1.6)));
-
-    const cells = 8;
-    for (let cell = 0; cell < cells; cell += 1) {
-      if ((index === 2 || index === 5) && cell === 5) continue;
-      const cellProgress = clamp01(progress * cells - cell);
-      if (cellProgress <= 0) continue;
-      const x = 470 + cell * 28;
-      parts.push(
-        `<rect x="${x}" y="${y - 16}" width="${(16 * cellProgress).toFixed(2)}" height="8" fill="${INK}" opacity="0.82"/>`,
-      );
-    }
-
-    if (progress > 0.82) {
-      const mark = clamp01((progress - 0.82) / 0.18);
-      parts.push(
-        `<rect x="728" y="${y - 18}" width="14" height="14" fill="none" stroke="${INK}" stroke-width="1.5" opacity="${mark.toFixed(3)}"/>`,
-        `<rect x="731" y="${y - 15}" width="8" height="8" fill="${STAMP}" opacity="${mark.toFixed(3)}"/>`,
-      );
-    }
   });
 
-  const seal = span(frame, 76, 93);
-  if (seal > 0) {
-    const scale = 0.72 + seal * 0.28;
-    const rotation = -14 + seal * 6;
+  for (let step = 8; step >= 1; step -= 1) {
+    const trailT = goingBack ? travel + step * 0.035 : travel - step * 0.035;
+    if (trailT <= 0 || trailT >= 1) continue;
+    const trail = pointAlong(trailT);
+    const alpha = (1 - step / 9) * 0.45;
     parts.push(
-      `<g transform="translate(470 690) rotate(${rotation.toFixed(2)}) scale(${scale.toFixed(3)})" opacity="${seal.toFixed(3)}" fill="none" stroke="${STAMP}">`,
-      `<circle r="108" stroke-width="7"/>`,
-      `<circle r="86" stroke-width="2"/>`,
-      `<circle r="9" fill="${STAMP}" stroke="none"/>`,
-      `<path d="M-46 0 H46 M0 -46 V46" stroke-width="2"/>`,
+      `<circle cx="${SPINE}" cy="${trail.y.toFixed(1)}" r="${(4 + (8 - step) * 0.4).toFixed(1)}" fill="${packetColor}" opacity="${alpha.toFixed(3)}"/>`,
+    );
+  }
+
+  parts.push(
+    `<circle cx="${SPINE}" cy="${here.y.toFixed(1)}" r="78" fill="url(#glow)"/>`,
+    `<circle cx="${SPINE}" cy="${here.y.toFixed(1)}" r="8" fill="#fffaf0"/>`,
+    `<text x="360" y="112" fill="${goingBack ? MINT : GOLD}" font-family="Menlo, ui-monospace, monospace" font-size="18" letter-spacing="3">${goingBack ? "RESPONSE" : "REQUEST"}</text>`,
+  );
+
+  const card = span(frame, 76, 92);
+  if (card > 0) {
+    parts.push(
+      `<g opacity="${card.toFixed(3)}">`,
+      `<rect x="360" y="132" width="280" height="68" rx="10" fill="#14201a" stroke="${MINT}" stroke-width="1.5"/>`,
+      `<text x="380" y="160" fill="${MINT}" font-family="Menlo, ui-monospace, monospace" font-size="22">200 OK</text>`,
+      `<text x="380" y="184" fill="${INK}" font-family="Menlo, ui-monospace, monospace" font-size="15">liquidación lista</text>`,
       `</g>`,
     );
   }
@@ -179,15 +125,15 @@ function frameSvg(frame) {
 function ogSvg() {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="${PAPER}"/>
-  <line x1="96" y1="150" x2="1104" y2="150" stroke="${INK}" stroke-width="4"/>
-  <line x1="96" y1="164" x2="1104" y2="164" stroke="${INK}" stroke-width="1"/>
-  <text x="96" y="280" fill="${INK}" font-family="Georgia, 'Iowan Old Style', serif" font-size="78">Gastón Andrés Duarte</text>
-  <text x="96" y="360" fill="#5e584e" font-family="Menlo, ui-monospace, monospace" font-size="32">Sr. Software Engineer Backend</text>
-  <g transform="translate(980 470) rotate(-8)" fill="none" stroke="${STAMP}">
+  <rect width="1200" height="630" fill="#f3efe6"/>
+  <line x1="96" y1="150" x2="1104" y2="150" stroke="#16181a" stroke-width="4"/>
+  <line x1="96" y1="164" x2="1104" y2="164" stroke="#16181a" stroke-width="1"/>
+  <text x="96" y="280" fill="#16181a" font-family="Georgia, 'Iowan Old Style', serif" font-size="78">Gastón Andrés Duarte</text>
+  <text x="96" y="360" fill="#5c615c" font-family="Menlo, ui-monospace, monospace" font-size="32">Sr. Software Engineer Backend</text>
+  <g transform="translate(980 470) rotate(-8)" fill="none" stroke="#0c6b52">
     <circle r="78" stroke-width="6"/>
     <circle r="62" stroke-width="2"/>
-    <text x="0" y="8" text-anchor="middle" fill="${STAMP}" stroke="none" font-family="Menlo, ui-monospace, monospace" font-size="16">DISPONIBLE</text>
+    <text x="0" y="8" text-anchor="middle" fill="#0c6b52" stroke="none" font-family="Menlo, ui-monospace, monospace" font-size="16">DISPONIBLE</text>
   </g>
 </svg>`;
 }
@@ -198,8 +144,7 @@ await mkdir(assetsDir, { recursive: true });
 let bytes = 0;
 for (let frame = 0; frame < COUNT; frame += 1) {
   const file = path.join(framesDir, `frame-${String(frame + 1).padStart(3, "0")}.webp`);
-  const image = sharp(Buffer.from(frameSvg(frame))).webp({ quality: 52, effort: 5 });
-  await image.toFile(file);
+  await sharp(Buffer.from(frameSvg(frame))).webp({ quality: 62, effort: 5 }).toFile(file);
   const info = await sharp(file).metadata();
   bytes += (await sharp(file).toBuffer()).length;
   if (info.width !== W || info.height !== H) {
