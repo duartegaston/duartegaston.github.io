@@ -1,0 +1,295 @@
+:root {
+  --paper: #f6f0e4;
+  --ink: #1c1915;
+  --muted: #5e584e;
+  --line: #ddd2bf;
+  --stamp: #145c38;
+  --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+::selection {
+  background: #d7eadf;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 3;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.5rem 0.75rem;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pin {
+  height: 140vh;
+}
+
+.pin-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--paper);
+}
+
+.sequence-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  margin-top: -78vh;
+}
+
+.hero {
+  background: var(--paper);
+  padding: 1.5rem 1.25rem 0.25rem;
+}
+
+.sheet {
+  background: var(--paper);
+  padding: 0.5rem 1.25rem 4.5rem;
+}
+
+.availability {
+  display: inline-block;
+  margin: 0 0 1.1rem;
+  padding: 0.35rem 0.55rem;
+  border: 2px solid var(--stamp);
+  color: var(--stamp);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  transform-origin: left center;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2.35rem, 8vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+.role {
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+
+.lede {
+  max-width: 28ch;
+  margin-top: 1.15rem;
+  font-size: 1.28rem;
+  line-height: 1.35;
+}
+
+.actions {
+  display: flex;
+  gap: 1.4rem;
+  margin-top: 1.35rem;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+}
+
+a {
+  color: var(--ink);
+  text-underline-offset: 0.22em;
+}
+
+a:hover {
+  color: var(--stamp);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 3px;
+}
+
+.block {
+  margin-top: 3.25rem;
+}
+
+h2 {
+  margin-bottom: 0.35rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+article {
+  padding: 1.25rem 0 0.35rem;
+  border-top: 1px solid var(--line);
+}
+
+h3 {
+  font-size: 1.45rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+article p {
+  margin-top: 0.85rem;
+}
+
+.stack div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.35rem 1rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.stack dt {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stack dd {
+  margin: 0;
+}
+
+.close {
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 520px) {
+  .stack div {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(300px, 42vw) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    align-self: start;
+    border-right: 1px solid var(--line);
+  }
+
+  .pin-sticky {
+    position: relative;
+    height: 100%;
+  }
+
+  .copy {
+    margin-top: 0;
+    max-width: 44rem;
+  }
+
+  .hero,
+  .sheet {
+    background: transparent;
+  }
+
+  .hero {
+    padding: 9vh 7vw 0 4.5vw;
+  }
+
+  .sheet {
+    padding: 0 7vw 14vh 4.5vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin {
+    height: auto;
+  }
+
+  .pin-sticky {
+    position: relative;
+    height: 70vh;
+    height: 70dvh;
+  }
+
+  .copy {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .pin {
+    position: relative;
+    height: 70vh;
+    height: 70dvh;
+  }
+}
