@@ -130,11 +130,6 @@ function ogSvg() {
   <line x1="96" y1="164" x2="1104" y2="164" stroke="#16181a" stroke-width="1"/>
   <text x="96" y="280" fill="#16181a" font-family="Georgia, 'Iowan Old Style', serif" font-size="78">Gastón Andrés Duarte</text>
   <text x="96" y="360" fill="#5c615c" font-family="Menlo, ui-monospace, monospace" font-size="32">Sr. Software Engineer Backend</text>
-  <g transform="translate(980 470) rotate(-8)" fill="none" stroke="#0c6b52">
-    <circle r="78" stroke-width="6"/>
-    <circle r="62" stroke-width="2"/>
-    <text x="0" y="8" text-anchor="middle" fill="#0c6b52" stroke="none" font-family="Menlo, ui-monospace, monospace" font-size="16">DISPONIBLE</text>
-  </g>
 </svg>`;
 }
 
